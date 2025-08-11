@@ -1,33 +1,102 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+import { useState, useRef, useCallback, useEffect} from 'react'
 import './App.css'
 
+interface UserData {
+  name: string,
+  id: number
+}
+interface PostData{
+  title: string
+}
 function App() {
+
   const [count, setCount] = useState(0)
+  const [data, setData] = useState<UserData[]>([])
+  const [newData, setNewData ] = useState<UserData>()
+
+  const addCount = () => {
+    setCount(count => count + 1)
+  }
+
+  const removeCount = () => {
+    setCount(count => count - 1)
+  }
+
+  const fetchData = async (param: string) => {
+    await fetch(`https://jsonplaceholder.typicode.com/${param}`)
+    .then(response => response.json())
+    .then(res => setData(res))
+  }
+
+  const postData = async (body:UserData)=>{
+    await fetch('https://jsonplaceholder.typicode.com/users', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    })
+    .then(response => response.json())
+    .then(res => {setNewData(res)})
+  }
+
+  const updateData = async (body: UserData) => {
+    await fetch(`https://jsonplaceholder.typicode.com/users/${body.id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    })
+    .then(response => response.json())
+    .then(res => {setNewData(res)})
+  }
+
+
+  useEffect(() => {
+    fetchData('users')
+  }, [newData])
+
 
   return (
     <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
+      <div className='App'>
+        {
+         data?.map((infoData) =>
+            <div style={{ display: 'flex'}}>
+              <h6 style={{color: 'white'}}>{infoData?.name}</h6> <button onClick={() => updateData(infoData)}>Update</button>
+            </div>
+          )
+        }
+        <div data-testId={'counter'}>
+          <h1>{count}</h1>
+        </div>
+        <div>
+          <button onClick={addCount}>
+            add Count
+          </button>
+          <button onClick={removeCount}>
+            remove count
+          </button>
+
+        </div>
+        <div>
+          <button onClick={() => fetchData('users')}>
+            Fetch Users
+          </button>
+
+          <button onClick={() => postData({
+            id:2,
+            name: 'sample test'
+          })}>
+            Post Data
+          </button>
+        </div>
       </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
+
+
+
+
     </>
   )
 }
